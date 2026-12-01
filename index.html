@@ -195,7 +195,8 @@ function renderPlay(){
 
 /* ---------- 正面描述：自動找出放得下的最大字級（優先在「的」後面換行）---------- */
 function setNick(t){const n=$("#fNick");const s=String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  n.classList.toggle("keep",t.includes("的"));n.innerHTML=s.replace(/的/g,"的<wbr>")}
+  /* 描述裡有換行（people.json 寫 \n）就一定在那裡分段 */
+  n.classList.toggle("keep",/的|\n/.test(t));n.innerHTML=s.replace(/的/g,"的<wbr>").replace(/\n/g,"<br>")}
 function fitNick(){
   const n=$("#fNick"),f=n.parentElement;if(!f||!f.clientHeight)return;
   const W=f.clientWidth-64,verse=n.querySelector(".verse");let H=f.clientHeight-(f.clientHeight<320?76:170),lo=18,hi=240;
