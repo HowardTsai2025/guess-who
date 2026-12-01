@@ -193,21 +193,31 @@ function renderPlay(){
   setTimeout(()=>{$("#bName").textContent=full(p)},flipped?0:350);
 }
 
-/* ---------- 正面描述：自動找出放得下的最大字級（優先在「的」後面換行）---------- */
-function setNick(t){const n=$("#fNick");const s=String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ---------- 正面描述：所有人用同一個字級（取「最長的那句也放得下」的最大字級），優先在「的」後面換行 ---------- */
+function nickParts(t){const s=String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   /* 描述裡有換行（people.json 寫 \n）就一定在那裡分段 */
-  n.classList.toggle("keep",/的|\n/.test(t));n.innerHTML=s.replace(/的/g,"的<wbr>").replace(/\n/g,"<br>")}
+  return {keep:/的|\n/.test(t),html:s.replace(/的/g,"的<wbr>").replace(/\n/g,"<br>")}}
+function setNick(t){const n=$("#fNick"),q=nickParts(t);n.classList.toggle("keep",q.keep);n.innerHTML=q.html}
+function bestSize(n,W,H,lo,hi){
+  for(let i=0;i<12;i++){const m=(lo+hi)/2;n.style.fontSize=m+"px";(n.scrollWidth<=W+1&&n.scrollHeight<=H)?lo=m:hi=m}
+  return Math.floor(lo)}
+let uniKey="",uniPx=0;
 function fitNick(){
   const n=$("#fNick"),f=n.parentElement;if(!f||!f.clientHeight)return;
-  const W=f.clientWidth-64,verse=n.querySelector(".verse");let H=f.clientHeight-(f.clientHeight<320?76:170),lo=18,hi=240;
-  /* 經文卡：上下都留出右下角出處的高度，經文才不會壓到出處 */
-  if(verse){const band=f.clientHeight-$("#fRef").offsetTop+6;H=Math.min(H,f.clientHeight-2*band);lo=8}
+  const W=f.clientWidth-64,verse=n.querySelector(".verse");let H=f.clientHeight-(f.clientHeight<320?76:170);
   n.style.width=W+"px";
-  for(let i=0;i<12;i++){const m=(lo+hi)/2;n.style.fontSize=m+"px";(n.scrollWidth<=W+1&&n.scrollHeight<=H)?lo=m:hi=m}
-  n.style.fontSize=Math.floor(lo)+"px";
+  /* 經文卡：上下都留出右下角出處的高度，經文才不會壓到出處；經文卡自己算字級 */
+  if(verse){const band=f.clientHeight-$("#fRef").offsetTop+6;H=Math.min(H,f.clientHeight-2*band);n.style.fontSize=bestSize(n,W,H,8,240)+"px";return}
+  if(!people.length||pos<0||pos>=deck.length){n.style.fontSize=bestSize(n,W,H,18,240)+"px";return}
+  const key=W+"x"+H+"|"+people.map(p=>p.nick).join("|");
+  if(key!==uniKey){
+    const keep=n.classList.contains("keep"),html=n.innerHTML;let m=240;
+    for(const p of people){const q=nickParts(p.nick);n.classList.toggle("keep",q.keep);n.innerHTML=q.html;m=Math.min(m,bestSize(n,W,H,18,m+1))}
+    n.classList.toggle("keep",keep);n.innerHTML=html;uniKey=key;uniPx=m}
+  n.style.fontSize=uniPx+"px";
 }
 let fitT;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(fitNick,80)});
-document.fonts&&document.fonts.ready.then(()=>fitNick());
+document.fonts&&document.fonts.ready.then(()=>{uniKey="";fitNick()});
 const _renderPlay=renderPlay;renderPlay=function(){$("#fNick").classList.remove("keep");_renderPlay();requestAnimationFrame(fitNick)};
 function setFlip(v){flipped=v;$("#card").classList.toggle("flipped",v)}
 function tapCard(){if(pos<deck.length&&current())setFlip(!flipped)}
